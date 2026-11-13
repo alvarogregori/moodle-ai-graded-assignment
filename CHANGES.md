@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.3-alpha (2026-11-13)
+
+- Add the complete standard Moodle boilerplate to every PHP source file.
+- Ensure every source file includes `@package`, `@copyright`, and `@license` markers in a single docblock.
+- Use the current HTTPS URLs in Moodle and GNU license references.
+
 ## 0.6.2-alpha (2026-10-17)
 
 - Add the GPL v3 license file and complete missing PHP boilerplate headers.
