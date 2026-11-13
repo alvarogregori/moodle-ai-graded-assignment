@@ -3,7 +3,7 @@
 `mod_aigradedassign` is a Moodle activity module for plain-text assignments with
 automated feedback.
 
-## Version 0.6.1 scope
+## Version 0.6.4 scope
 
 - Standard Moodle activity creation and editing.
 - Student-visible instructions.
@@ -23,6 +23,30 @@ automated feedback.
 - Moodle backup and restore support, including optional user data.
 - No file uploads.
 - Provider-neutral PHP interface and structured JSON grading response.
+
+## AI provider requirements and data transfer
+
+Remote grading requires a site administrator to configure an API key for the
+selected provider. Keys can be obtained from the official provider portals:
+
+- [Mistral API keys](https://docs.mistral.ai/admin/identity-access/api-keys)
+- [OpenAI API keys](https://platform.openai.com/api-keys)
+- [Anthropic API keys](https://console.anthropic.com/settings/keys)
+- For an OpenAI-compatible service, obtain a key from that service's operator
+  and configure its trusted base URL in Moodle.
+
+For every remote evaluation, the plugin sends the assignment instructions,
+private grading rubric, private evaluated examples, and the student's
+plain-text submission to the selected provider. The site administrator is
+responsible for reviewing that provider's privacy, data-processing, retention,
+and charging terms before enabling it.
+
+If the selected remote provider has no API key, grading stops with a
+configuration error. The student's submission remains saved in Moodle, but it
+is not marked as evaluated; activity completion is not awarded and no new
+grade is written to the gradebook. The deterministic Local mock requires no API
+key and sends no data outside Moodle, but it is intended only for testing the
+workflow and does not perform genuine AI assessment.
 
 ## Installation
 

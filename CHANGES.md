@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.4-alpha (2026-11-13)
+
+- Document that remote providers require a site-level API key and link to the official key-management portals.
+- State exactly which assignment and submission data is sent to remote providers.
+- Explain the missing-key behaviour and clarify that the keyless local mock is only for workflow testing.
+
 ## 0.6.3-alpha (2026-11-13)
 
 - Add the complete standard Moodle boilerplate to every PHP source file.
