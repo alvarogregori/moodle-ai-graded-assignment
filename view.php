@@ -48,10 +48,6 @@ $PAGE->set_heading(format_string($course->fullname));
 $PAGE->set_cm($cm, $course, $activity);
 
 echo $OUTPUT->header();
-echo $OUTPUT->heading(format_string($activity->name));
-if (trim((string) $activity->intro) !== '') {
-    echo $OUTPUT->box(format_module_intro('aigradedassign', $activity, $cm->id), 'generalbox mod_introbox');
-}
 
 $submission = $DB->get_record('aigradedassign_submissions', [
     'aigradedassignid' => $activity->id,
