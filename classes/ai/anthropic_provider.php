@@ -33,7 +33,7 @@ final class anthropic_provider extends remote_provider {
         $this->providername = 'anthropic';
         $this->apikey = $this->require_apikey('anthropic_apikey', 'Anthropic');
         $this->baseurl = rtrim($this->setting('anthropic_baseurl', 'https://api.anthropic.com/v1'), '/');
-        $this->model = $this->setting('anthropic_model', 'claude-sonnet-4-5');
+        $this->model = $this->setting('anthropic_model', 'claude-sonnet-5-6');
     }
 
     protected function request(array $messages): string {
@@ -50,7 +50,6 @@ final class anthropic_provider extends remote_provider {
             'model' => $this->model,
             'system' => $system,
             'messages' => $chat,
-            'temperature' => $this->temperature(1.0),
             'max_tokens' => $this->max_tokens(),
         ], [
             'x-api-key: ' . $this->apikey,
