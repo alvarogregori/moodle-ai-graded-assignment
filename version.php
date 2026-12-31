@@ -28,4 +28,4 @@ $plugin->component = 'mod_aigradedassign';
 $plugin->version = 2026111304;
 $plugin->requires = 2024100700;
 $plugin->maturity = MATURITY_BETA;
-$plugin->release = '0.6.4-beta-custom2';
+$plugin->release = '0.6.4-beta';
