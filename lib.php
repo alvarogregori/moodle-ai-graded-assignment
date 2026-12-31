@@ -24,6 +24,15 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+/** Highest number offered in the "Attempts allowed" setting, as in the quiz activity. */
+define('AIGRADEDASSIGN_MAX_ATTEMPT_OPTION', 10);
+
+/** Highest total grade an activity can have. */
+define('AIGRADEDASSIGN_MAX_GRADE', 10000);
+
+/** Scale used by the AI providers and by stored scores. */
+define('AIGRADEDASSIGN_SCORE_SCALE', 10);
+
 /**
  * Declares the Moodle features supported by this activity.
  *
@@ -135,6 +144,107 @@ function aigradedassign_delete_instance($id): bool {
 }
 
 /**
+ * Returns the maximum grade of an activity.
+ *
+ * @param stdClass $activity Activity instance.
+ * @return float
+ */
+function aigradedassign_max_grade($activity): float {
+    $grade = (float) ($activity->grade ?? 0);
+    return $grade > 0 ? $grade : (float) AIGRADEDASSIGN_SCORE_SCALE;
+}
+
+/**
+ * Converts a stored 0-10 score to the activity's grade.
+ *
+ * @param float|string $score Stored score.
+ * @param stdClass $activity Activity instance.
+ * @return float
+ */
+function aigradedassign_scale_score($score, $activity): float {
+    return (float) $score * aigradedassign_max_grade($activity) / AIGRADEDASSIGN_SCORE_SCALE;
+}
+
+/**
+ * Formats a stored score for display, for example "Score: 18.13/25".
+ *
+ * @param float|string $score Stored score.
+ * @param stdClass $activity Activity instance.
+ * @return string
+ */
+function aigradedassign_format_score($score, $activity): string {
+    return get_string('scoreoutof', 'aigradedassign', [
+        'score' => format_float(aigradedassign_scale_score($score, $activity), 2, true),
+        'maximum' => format_float(aigradedassign_max_grade($activity), 2, true, true),
+    ]);
+}
+
+/**
+ * Counts the attempts a student has used.
+ *
+ * Only evaluated attempts count, so a failed AI request does not use one up.
+ *
+ * @param int $submissionid Submission id; zero when nothing has been submitted.
+ * @return int
+ */
+function aigradedassign_count_attempts(int $submissionid): int {
+    global $DB;
+
+    return $submissionid
+        ? $DB->count_records('aigradedassign_evaluations', ['submissionid' => $submissionid])
+        : 0;
+}
+
+/**
+ * Lists a student's attempts, oldest first.
+ *
+ * Each item has the submitted text (null when it was not kept), the evaluation
+ * record (null when the AI request failed), and whether it is the current attempt.
+ *
+ * @param stdClass $submission Submission record.
+ * @return stdClass[]
+ */
+function aigradedassign_get_attempts($submission): array {
+    global $DB;
+
+    $attempts = [];
+    $currentfound = false;
+    $evaluations = $DB->get_records(
+        'aigradedassign_evaluations',
+        ['submissionid' => $submission->id],
+        'attemptnumber ASC'
+    );
+    foreach ($evaluations as $evaluation) {
+        $iscurrent = (int) $evaluation->attemptnumber === (int) $submission->attemptnumber;
+        $currentfound = $currentfound || $iscurrent;
+        $attempts[] = (object) [
+            'submissiontext' => $evaluation->submissiontext ?? ($iscurrent ? $submission->submissiontext : null),
+            'evaluation' => $evaluation,
+            'iscurrent' => $iscurrent,
+        ];
+    }
+    if (!$currentfound) {
+        $attempts[] = (object) [
+            'submissiontext' => $submission->submissiontext,
+            'evaluation' => null,
+            'iscurrent' => true,
+        ];
+    }
+    return $attempts;
+}
+
+/**
+ * Reports whether a student can submit again.
+ *
+ * @param stdClass $activity Activity instance.
+ * @param int $used Attempts already used.
+ * @return bool
+ */
+function aigradedassign_has_attempts_left($activity, int $used): bool {
+    return empty($activity->maxattempts) || $used < (int) $activity->maxattempts;
+}
+
+/**
  * Creates or updates this activity's gradebook item.
  *
  * @param stdClass $activity Activity instance.
@@ -149,7 +259,7 @@ function aigradedassign_grade_item_update($activity, $grades = null): int {
         'itemname' => $activity->name,
         'gradetype' => GRADE_TYPE_VALUE,
         'grademin' => 0,
-        'grademax' => 10,
+        'grademax' => aigradedassign_max_grade($activity),
     ];
 
     return grade_update(
@@ -197,6 +307,7 @@ function aigradedassign_update_grades($activity, int $userid = 0, bool $nullifno
         if ($record->rawgrade === null) {
             continue;
         }
+        $record->rawgrade = aigradedassign_scale_score($record->rawgrade, $activity);
         $record->feedbackformat = FORMAT_PLAIN;
         $grades[$record->userid] = $record;
     }

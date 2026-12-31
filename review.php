@@ -58,7 +58,11 @@ $PAGE->set_title(get_string('reviewevaluation', 'aigradedassign'));
 $PAGE->set_heading(format_string($course->fullname));
 $PAGE->set_cm($cm, $course, $activity);
 
+$shownscore = $evaluation->score === null
+    ? null
+    : round(aigradedassign_scale_score($evaluation->score, $activity), 2);
 $form = new \mod_aigradedassign\form\review_form($url, [
+    'maxgrade' => aigradedassign_max_grade($activity),
     'cmid' => $cm->id,
     'evaluationid' => $evaluation->id,
 ]);
@@ -66,9 +70,13 @@ if ($form->is_cancelled()) {
     redirect(new moodle_url('/mod/aigradedassign/report.php', ['id' => $cm->id]));
 }
 if ($data = $form->get_data()) {
+    // Keep the exact stored score when the tutor leaves the rounded grade unchanged.
+    $score = $shownscore !== null && abs((float) $data->score - $shownscore) < 0.00001
+        ? $evaluation->score
+        : (float) $data->score * AIGRADEDASSIGN_SCORE_SCALE / aigradedassign_max_grade($activity);
     $DB->update_record('aigradedassign_evaluations', (object) [
         'id' => $evaluation->id,
-        'score' => (float) $data->score,
+        'score' => $score,
         'feedbacktext' => trim($data->feedbacktext),
         'reviewstatus' => 'approved',
         'reviewedby' => $USER->id,
@@ -93,7 +101,7 @@ if ($data = $form->get_data()) {
 $form->set_data([
     'id' => $cm->id,
     'evaluationid' => $evaluation->id,
-    'score' => $evaluation->score,
+    'score' => $shownscore,
     'feedbacktext' => $evaluation->feedbacktext,
 ]);
 echo $OUTPUT->header();

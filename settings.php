@@ -47,7 +47,7 @@ if ($ADMIN->fulltree) {
     $providers = [
         'mistral' => ['https://api.mistral.ai/v1', 'mistral-small-latest'],
         'openai' => ['https://api.openai.com/v1', 'gpt-5-mini'],
-        'anthropic' => ['https://api.anthropic.com/v1', 'claude-sonnet-4-5'],
+        'anthropic' => ['https://api.anthropic.com/v1', 'claude-sonnet-5-6'],
         'compatible' => ['', ''],
     ];
     foreach ($providers as $provider => [$baseurl, $model]) {

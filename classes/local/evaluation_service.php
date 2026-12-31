@@ -58,6 +58,7 @@ final class evaluation_service {
             'attemptnumber' => $submission->attemptnumber,
             'provider' => $result->provider,
             'model' => $result->model,
+            'submissiontext' => $submission->submissiontext,
             'score' => $result->score,
             'feedbacktext' => $result->feedback,
             'reviewstatus' => !empty($activity->requirevalidation) ? 'pending' : 'approved',

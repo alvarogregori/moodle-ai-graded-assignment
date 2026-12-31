@@ -410,5 +410,48 @@ function xmldb_aigradedassign_upgrade($oldversion): bool {
     if ($oldversion < 2026091601) {
         upgrade_mod_savepoint(true, 2026091601, 'aigradedassign');
     }
+
+    if ($oldversion < 2026111303) {
+        $dbman = $DB->get_manager();
+        $activitytable = new xmldb_table('aigradedassign');
+
+        // Existing activities keep their previous behaviour: 10 points and unlimited attempts.
+        $grade = new xmldb_field('grade', XMLDB_TYPE_NUMBER, '10, 5', null, XMLDB_NOTNULL, null, '10', 'provider');
+        if (!$dbman->field_exists($activitytable, $grade)) {
+            $dbman->add_field($activitytable, $grade);
+        }
+        $maxattempts = new xmldb_field('maxattempts', XMLDB_TYPE_INTEGER, '6', null, XMLDB_NOTNULL, null, '0', 'grade');
+        if (!$dbman->field_exists($activitytable, $maxattempts)) {
+            $dbman->add_field($activitytable, $maxattempts);
+        }
+
+        // More decimals, so that a tutor's grade survives conversion to and from the 0-10 scale.
+        $evaluationtable = new xmldb_table('aigradedassign_evaluations');
+        $score = new xmldb_field('score', XMLDB_TYPE_NUMBER, '10, 5', null, null, null, null, 'model');
+        $dbman->change_field_precision($evaluationtable, $score);
+
+        upgrade_mod_savepoint(true, 2026111303, 'aigradedassign');
+    }
+
+    if ($oldversion < 2026111304) {
+        $dbman = $DB->get_manager();
+        $evaluationtable = new xmldb_table('aigradedassign_evaluations');
+        $submissiontext = new xmldb_field('submissiontext', XMLDB_TYPE_TEXT, null, null, null, null, null, 'model');
+        if (!$dbman->field_exists($evaluationtable, $submissiontext)) {
+            $dbman->add_field($evaluationtable, $submissiontext);
+        }
+
+        // Only the latest text was kept until now, so earlier attempts stay empty.
+        $DB->execute("UPDATE {aigradedassign_evaluations}
+                         SET submissiontext = (
+                             SELECT s.submissiontext
+                               FROM {aigradedassign_submissions} s
+                              WHERE s.id = {aigradedassign_evaluations}.submissionid
+                                AND s.attemptnumber = {aigradedassign_evaluations}.attemptnumber
+                         )
+                       WHERE submissiontext IS NULL");
+
+        upgrade_mod_savepoint(true, 2026111304, 'aigradedassign');
+    }
     return true;
 }

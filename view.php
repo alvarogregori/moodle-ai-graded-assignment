@@ -48,35 +48,46 @@ $PAGE->set_heading(format_string($course->fullname));
 $PAGE->set_cm($cm, $course, $activity);
 
 echo $OUTPUT->header();
-echo $OUTPUT->heading(format_string($activity->name));
-if (trim((string) $activity->intro) !== '') {
-    echo $OUTPUT->box(format_module_intro('aigradedassign', $activity, $cm->id), 'generalbox mod_introbox');
-}
 
 $submission = $DB->get_record('aigradedassign_submissions', [
     'aigradedassignid' => $activity->id,
     'userid' => $USER->id,
 ]);
 if ($submission) {
-    echo $OUTPUT->heading(get_string('yoursubmission', 'aigradedassign'), 3);
-    echo html_writer::tag('div', s($submission->submissiontext), ['class' => 'alert alert-light text-pre-wrap']);
-    $evaluation = $DB->get_record('aigradedassign_evaluations', [
-        'submissionid' => $submission->id,
-        'attemptnumber' => $submission->attemptnumber,
-    ]);
-    $evaluationavailable = $evaluation && $evaluation->reviewstatus === 'approved';
-    if ($evaluationavailable && has_capability('mod/aigradedassign:viewownfeedback', $context)) {
-        echo $OUTPUT->heading(get_string('evaluation', 'aigradedassign'), 3);
-        if ($evaluation->score !== null) {
-            echo html_writer::tag('p', get_string('scoreoutof', 'aigradedassign', [
-                'score' => format_float($evaluation->score, 2, true),
-                'maximum' => 10,
-            ]), ['class' => 'fw-bold']);
+    $canviewfeedback = has_capability('mod/aigradedassign:viewownfeedback', $context);
+    $attempts = aigradedassign_get_attempts($submission);
+    $multiple = count($attempts) > 1;
+    foreach ($attempts as $index => $attempt) {
+        $number = $index + 1;
+        echo html_writer::empty_tag('hr');
+        echo $OUTPUT->heading($multiple
+            ? get_string('submissionnumber', 'aigradedassign', $number)
+            : get_string('submission', 'aigradedassign'), 3);
+        if ($attempt->submissiontext === null) {
+            echo $OUTPUT->notification(get_string('submissiontextmissing', 'aigradedassign'), 'info', false);
+        } else {
+            echo html_writer::tag('div', s($attempt->submissiontext), ['class' => 'alert alert-light text-pre-wrap']);
         }
-        echo html_writer::tag('div', s($evaluation->feedbacktext), ['class' => 'alert alert-success text-pre-wrap']);
-    } else if ($evaluation && $evaluation->reviewstatus === 'pending'
-            && has_capability('mod/aigradedassign:viewownfeedback', $context)) {
-        echo $OUTPUT->notification(get_string('awaitingtutorvalidation', 'aigradedassign'), 'info');
+
+        $evaluation = $attempt->evaluation;
+        if (!$canviewfeedback) {
+            continue;
+        }
+        echo $OUTPUT->heading($multiple
+            ? get_string('evaluationnumber', 'aigradedassign', $number)
+            : get_string('evaluation', 'aigradedassign'), 3);
+        if (!$evaluation) {
+            echo $OUTPUT->notification(get_string('notevaluated', 'aigradedassign'), 'warning', false);
+        } else if ($evaluation->reviewstatus === 'approved') {
+            if ($evaluation->score !== null) {
+                echo html_writer::tag('p', aigradedassign_format_score($evaluation->score, $activity), ['class' => 'fw-bold']);
+            }
+            echo html_writer::tag('div', s($evaluation->feedbacktext), ['class' => 'alert alert-success text-pre-wrap']);
+        } else {
+            // Tutors can only release the current attempt.
+            $message = $attempt->iscurrent ? 'awaitingtutorvalidation' : 'evaluationsuperseded';
+            echo $OUTPUT->notification(get_string($message, 'aigradedassign'), 'info', false);
+        }
     }
 }
 
@@ -85,13 +96,24 @@ if (has_capability('mod/aigradedassign:viewallsubmissions', $context)) {
     $reporturl = new moodle_url('/mod/aigradedassign/report.php', ['id' => $cm->id]);
     echo $OUTPUT->single_button($reporturl, get_string('viewreport', 'aigradedassign'));
 } else if (has_capability('mod/aigradedassign:submit', $context)) {
-    $form = new \mod_aigradedassign\form\submission_form(
-        new moodle_url('/mod/aigradedassign/submit.php', ['id' => $cm->id]),
-        ['cmid' => $cm->id]
-    );
-    if ($submission) {
-        $form->set_data(['submissiontext' => $submission->submissiontext, 'id' => $cm->id]);
+    $used = aigradedassign_count_attempts($submission ? (int) $submission->id : 0);
+    if (!empty($activity->maxattempts)) {
+        echo html_writer::tag('p', get_string('attemptsused', 'aigradedassign', [
+            'used' => $used,
+            'allowed' => $activity->maxattempts,
+        ]));
     }
-    $form->display();
+    if (aigradedassign_has_attempts_left($activity, $used)) {
+        $form = new \mod_aigradedassign\form\submission_form(
+            new moodle_url('/mod/aigradedassign/submit.php', ['id' => $cm->id]),
+            ['cmid' => $cm->id]
+        );
+        if ($submission) {
+            $form->set_data(['submissiontext' => $submission->submissiontext, 'id' => $cm->id]);
+        }
+        $form->display();
+    } else {
+        echo $OUTPUT->notification(get_string('nomoreattempts', 'quiz'), 'info');
+    }
 }
 echo $OUTPUT->footer();

@@ -66,6 +66,7 @@ final class provider implements
             'attemptnumber' => 'privacy:metadata:evaluations:attemptnumber',
             'provider' => 'privacy:metadata:evaluations:provider',
             'model' => 'privacy:metadata:evaluations:model',
+            'submissiontext' => 'privacy:metadata:evaluations:submissiontext',
             'score' => 'privacy:metadata:evaluations:score',
             'feedbacktext' => 'privacy:metadata:aigradedassign_evaluations:feedbacktext',
             'reviewstatus' => 'privacy:metadata:evaluations:reviewstatus',
@@ -175,6 +176,10 @@ final class provider implements
                 'activityid' => $cm->instance,
                 'userid' => $user->id,
             ]));
+            // The reviewed work belongs to the student, not to the tutor who reviewed it.
+            foreach ($data->tutorreviews as $review) {
+                unset($review->submissiontext);
+            }
             writer::with_context($context)->export_data([], $data);
         }
     }

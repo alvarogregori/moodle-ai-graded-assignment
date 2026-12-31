@@ -33,8 +33,7 @@ final class review_form extends \moodleform {
      */
     public function definition(): void {
         $mform = $this->_form;
-        $mform->addElement('text', 'score', get_string('grading', 'aigradedassign'));
-        $mform->setType('score', PARAM_FLOAT);
+        $mform->addElement('float', 'score', get_string('gradeoutof', 'aigradedassign', $this->format_max_grade()));
         $mform->addRule('score', null, 'required', null, 'client');
 
         $mform->addElement('textarea', 'feedbacktext', get_string('assessment', 'aigradedassign'), [
@@ -52,6 +51,15 @@ final class review_form extends \moodleform {
     }
 
     /**
+     * Returns the activity's maximum grade for display.
+     *
+     * @return string
+     */
+    private function format_max_grade(): string {
+        return format_float($this->_customdata['maxgrade'], 2, true, true);
+    }
+
+    /**
      * Validates the grade range and assessment.
      *
      * @param array $data Submitted data.
@@ -62,8 +70,8 @@ final class review_form extends \moodleform {
         $errors = parent::validation($data, $files);
         if (!is_numeric($data['score'] ?? null)
                 || (float) $data['score'] < 0
-                || (float) $data['score'] > 10) {
-            $errors['score'] = get_string('errorscorerange', 'aigradedassign');
+                || (float) $data['score'] > $this->_customdata['maxgrade']) {
+            $errors['score'] = get_string('errorscorerange', 'aigradedassign', $this->format_max_grade());
         }
         if (trim((string) ($data['feedbacktext'] ?? '')) === '') {
             $errors['feedbacktext'] = get_string('required');
