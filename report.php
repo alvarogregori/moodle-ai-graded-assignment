@@ -41,7 +41,10 @@ echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('report', 'aigradedassign'));
 $sql = "SELECT s.id, s.userid, s.status, s.attemptnumber, s.timemodified, s.timeevaluated,
                u.firstname, u.lastname, e.id AS evaluationid, e.score AS evaluationscore,
-               e.feedbacktext AS assessment, e.reviewstatus
+               e.feedbacktext AS assessment, e.reviewstatus,
+               (SELECT COUNT(1)
+                  FROM {aigradedassign_evaluations} used
+                 WHERE used.submissionid = s.id) AS usedattempts
           FROM {aigradedassign_submissions} s
           JOIN {user} u ON u.id = s.userid
      LEFT JOIN {aigradedassign_evaluations} e
@@ -61,6 +64,7 @@ $table = new html_table();
 $table->head = [
     get_string('student', 'aigradedassign'),
     get_string('submissionstatus', 'aigradedassign'),
+    get_string('attempts', 'quiz'),
     get_string('submittedat', 'aigradedassign'),
     get_string('evaluatedat', 'aigradedassign'),
     get_string('grading', 'aigradedassign'),
@@ -72,16 +76,14 @@ if ($showreview) {
 foreach ($records as $record) {
     $grading = $record->evaluationscore === null
         ? '-'
-        : get_string('scoreoutof', 'aigradedassign', [
-            'score' => format_float($record->evaluationscore, 2, true),
-            'maximum' => 10,
-        ]);
+        : aigradedassign_format_score($record->evaluationscore, $activity);
     $assessment = trim((string) $record->assessment) === ''
         ? '-'
         : html_writer::tag('div', s($record->assessment), ['class' => 'text-pre-wrap']);
     $row = [
         fullname($record),
         get_string('status:' . $record->status, 'aigradedassign'),
+        $record->usedattempts . (empty($activity->maxattempts) ? '' : '/' . $activity->maxattempts),
         userdate($record->timemodified),
         $record->timeevaluated ? userdate($record->timeevaluated) : '-',
         $grading,

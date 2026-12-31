@@ -42,11 +42,28 @@ if (!$data = $form->get_data()) {
     redirect(new moodle_url('/mod/aigradedassign/view.php', ['id' => $cm->id]));
 }
 
+// One evaluation at a time per student, so that parallel requests cannot exceed the attempt limit.
+$viewurl = new moodle_url('/mod/aigradedassign/view.php', ['id' => $cm->id]);
+$lockfactory = \core\lock\lock_config::get_lock_factory('mod_aigradedassign');
+$lock = $lockfactory->get_lock("submit_{$activity->id}_{$USER->id}", 0);
+if (!$lock) {
+    redirect(
+        $viewurl,
+        get_string('submissioninprogress', 'aigradedassign'),
+        null,
+        \core\output\notification::NOTIFY_WARNING
+    );
+}
+
 $now = time();
 $submission = $DB->get_record('aigradedassign_submissions', [
     'aigradedassignid' => $activity->id,
     'userid' => $USER->id,
 ]);
+if (!aigradedassign_has_attempts_left($activity, aigradedassign_count_attempts($submission ? (int) $submission->id : 0))) {
+    $lock->release();
+    redirect($viewurl, get_string('nomoreattempts', 'quiz'), null, \core\output\notification::NOTIFY_ERROR);
+}
 if ($submission) {
     $submission->submissiontext = trim($data->submissiontext);
     $submission->status = 'submitted';
@@ -75,6 +92,7 @@ try {
     $service = new \mod_aigradedassign\local\evaluation_service();
     $service->evaluate($activity, $submission);
 } catch (\Throwable $exception) {
+    $lock->release();
     redirect(
         new moodle_url('/mod/aigradedassign/view.php', ['id' => $cm->id]),
         get_string('evaluationfailed', 'aigradedassign', $exception->getMessage()),
@@ -82,6 +100,7 @@ try {
         \core\output\notification::NOTIFY_ERROR
     );
 }
+$lock->release();
 $submission->status = !empty($activity->requirevalidation) ? 'pendingreview' : 'evaluated';
 $submission->timeevaluated = time();
 $submission->timemodified = $submission->timeevaluated;

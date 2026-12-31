@@ -64,10 +64,7 @@ if ($submission) {
     if ($evaluationavailable && has_capability('mod/aigradedassign:viewownfeedback', $context)) {
         echo $OUTPUT->heading(get_string('evaluation', 'aigradedassign'), 3);
         if ($evaluation->score !== null) {
-            echo html_writer::tag('p', get_string('scoreoutof', 'aigradedassign', [
-                'score' => format_float($evaluation->score, 2, true),
-                'maximum' => 10,
-            ]), ['class' => 'fw-bold']);
+            echo html_writer::tag('p', aigradedassign_format_score($evaluation->score, $activity), ['class' => 'fw-bold']);
         }
         echo html_writer::tag('div', s($evaluation->feedbacktext), ['class' => 'alert alert-success text-pre-wrap']);
     } else if ($evaluation && $evaluation->reviewstatus === 'pending'
@@ -81,13 +78,24 @@ if (has_capability('mod/aigradedassign:viewallsubmissions', $context)) {
     $reporturl = new moodle_url('/mod/aigradedassign/report.php', ['id' => $cm->id]);
     echo $OUTPUT->single_button($reporturl, get_string('viewreport', 'aigradedassign'));
 } else if (has_capability('mod/aigradedassign:submit', $context)) {
-    $form = new \mod_aigradedassign\form\submission_form(
-        new moodle_url('/mod/aigradedassign/submit.php', ['id' => $cm->id]),
-        ['cmid' => $cm->id]
-    );
-    if ($submission) {
-        $form->set_data(['submissiontext' => $submission->submissiontext, 'id' => $cm->id]);
+    $used = aigradedassign_count_attempts($submission ? (int) $submission->id : 0);
+    if (!empty($activity->maxattempts)) {
+        echo html_writer::tag('p', get_string('attemptsused', 'aigradedassign', [
+            'used' => $used,
+            'allowed' => $activity->maxattempts,
+        ]));
     }
-    $form->display();
+    if (aigradedassign_has_attempts_left($activity, $used)) {
+        $form = new \mod_aigradedassign\form\submission_form(
+            new moodle_url('/mod/aigradedassign/submit.php', ['id' => $cm->id]),
+            ['cmid' => $cm->id]
+        );
+        if ($submission) {
+            $form->set_data(['submissiontext' => $submission->submissiontext, 'id' => $cm->id]);
+        }
+        $form->display();
+    } else {
+        echo $OUTPUT->notification(get_string('nomoreattempts', 'quiz'), 'info');
+    }
 }
 echo $OUTPUT->footer();

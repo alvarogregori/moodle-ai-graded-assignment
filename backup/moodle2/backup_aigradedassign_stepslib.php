@@ -39,7 +39,7 @@ class backup_aigradedassign_activity_structure_step extends backup_activity_stru
         $activity = new backup_nested_element('aigradedassign', ['id'], [
             'name', 'intro', 'introformat', 'rubrictext',
             'exampletext', 'examplefeedback', 'exampletext2', 'examplefeedback2',
-            'exampletext3', 'examplefeedback3', 'provider', 'requirevalidation',
+            'exampletext3', 'examplefeedback3', 'provider', 'grade', 'maxattempts', 'requirevalidation',
             'completionevaluated', 'timecreated', 'timemodified',
         ]);
         $submissions = new backup_nested_element('submissions');

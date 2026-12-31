@@ -25,6 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->dirroot . '/course/moodleform_mod.php');
+require_once($CFG->dirroot . '/mod/aigradedassign/lib.php');
 
 /**
  * Defines the activity settings form.
@@ -97,8 +98,39 @@ class mod_aigradedassign_mod_form extends moodleform_mod {
         );
         $mform->setDefault('requirevalidation', 0);
 
+        // Grade and attempts, laid out like the quiz activity settings.
+        $this->standard_grading_coursemodule_elements();
+        $mform->removeElement('grade');
+        $mform->insertElementBefore(
+            $mform->createElement('float', 'grade', get_string('totalgrade', 'aigradedassign')),
+            'gradepass'
+        );
+        $mform->setDefault('grade', 10);
+        $mform->addHelpButton('grade', 'totalgrade', 'aigradedassign');
+        $mform->addRule('grade', null, 'required', null, 'client');
+
+        $attemptoptions = [0 => get_string('unlimited')];
+        for ($attempt = 1; $attempt <= AIGRADEDASSIGN_MAX_ATTEMPT_OPTION; $attempt++) {
+            $attemptoptions[$attempt] = $attempt;
+        }
+        $mform->addElement('select', 'maxattempts', get_string('attemptsallowed', 'quiz'), $attemptoptions);
+        $mform->setDefault('maxattempts', 2);
+        $mform->addHelpButton('maxattempts', 'maxattempts', 'aigradedassign');
+
         $this->standard_coursemodule_elements();
         $this->add_action_buttons();
+    }
+
+    /**
+     * Shows a stored total grade such as 25.00000 as 25.
+     *
+     * @param array $defaultvalues Form defaults.
+     */
+    public function data_preprocessing(&$defaultvalues): void {
+        parent::data_preprocessing($defaultvalues);
+        if (isset($defaultvalues['grade'])) {
+            $defaultvalues['grade'] = (float) $defaultvalues['grade'];
+        }
     }
 
     /**
@@ -149,6 +181,10 @@ class mod_aigradedassign_mod_form extends moodleform_mod {
             if (trim((string) ($data[$field] ?? '')) === '') {
                 $errors[$field] = get_string('required');
             }
+        }
+        $grade = $data['grade'] ?? null;
+        if (!is_numeric($grade) || $grade <= 0 || $grade > AIGRADEDASSIGN_MAX_GRADE) {
+            $errors['grade'] = get_string('errortotalgrade', 'aigradedassign', AIGRADEDASSIGN_MAX_GRADE);
         }
         foreach ([2, 3] as $number) {
             $textfield = 'exampletext' . $number;
