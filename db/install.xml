@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="mod/aigradedassign/db" VERSION="2026111303" COMMENT="XMLDB file for mod_aigradedassign"
+<XMLDB PATH="mod/aigradedassign/db" VERSION="2026111304" COMMENT="XMLDB file for mod_aigradedassign"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd">
   <TABLES>
@@ -58,6 +58,7 @@
         <FIELD NAME="attemptnumber" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="1"/>
         <FIELD NAME="provider" TYPE="char" LENGTH="30" NOTNULL="true" DEFAULT="mock"/>
         <FIELD NAME="model" TYPE="char" LENGTH="100" NOTNULL="true" DEFAULT="mock-v1"/>
+        <FIELD NAME="submissiontext" TYPE="text" NOTNULL="false" COMMENT="The work evaluated in this attempt"/>
         <FIELD NAME="score" TYPE="number" LENGTH="10" DECIMALS="5" NOTNULL="false" COMMENT="Score out of 10, before scaling to the maximum grade"/>
         <FIELD NAME="feedbacktext" TYPE="text" NOTNULL="true"/>
         <FIELD NAME="reviewstatus" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="approved"/>

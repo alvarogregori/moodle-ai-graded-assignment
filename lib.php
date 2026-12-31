@@ -196,6 +196,44 @@ function aigradedassign_count_attempts(int $submissionid): int {
 }
 
 /**
+ * Lists a student's attempts, oldest first.
+ *
+ * Each item has the submitted text (null when it was not kept), the evaluation
+ * record (null when the AI request failed), and whether it is the current attempt.
+ *
+ * @param stdClass $submission Submission record.
+ * @return stdClass[]
+ */
+function aigradedassign_get_attempts($submission): array {
+    global $DB;
+
+    $attempts = [];
+    $currentfound = false;
+    $evaluations = $DB->get_records(
+        'aigradedassign_evaluations',
+        ['submissionid' => $submission->id],
+        'attemptnumber ASC'
+    );
+    foreach ($evaluations as $evaluation) {
+        $iscurrent = (int) $evaluation->attemptnumber === (int) $submission->attemptnumber;
+        $currentfound = $currentfound || $iscurrent;
+        $attempts[] = (object) [
+            'submissiontext' => $evaluation->submissiontext ?? ($iscurrent ? $submission->submissiontext : null),
+            'evaluation' => $evaluation,
+            'iscurrent' => $iscurrent,
+        ];
+    }
+    if (!$currentfound) {
+        $attempts[] = (object) [
+            'submissiontext' => $submission->submissiontext,
+            'evaluation' => null,
+            'iscurrent' => true,
+        ];
+    }
+    return $attempts;
+}
+
+/**
  * Reports whether a student can submit again.
  *
  * @param stdClass $activity Activity instance.

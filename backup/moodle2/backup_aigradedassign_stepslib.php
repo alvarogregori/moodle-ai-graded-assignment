@@ -49,7 +49,7 @@ class backup_aigradedassign_activity_structure_step extends backup_activity_stru
         ]);
         $evaluations = new backup_nested_element('evaluations');
         $evaluation = new backup_nested_element('evaluation', ['id'], [
-            'attemptnumber', 'provider', 'model', 'score', 'feedbacktext',
+            'attemptnumber', 'provider', 'model', 'submissiontext', 'score', 'feedbacktext',
             'reviewstatus', 'reviewedby', 'timereviewed', 'timecreated',
         ]);
 

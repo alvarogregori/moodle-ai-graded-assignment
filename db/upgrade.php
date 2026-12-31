@@ -432,5 +432,26 @@ function xmldb_aigradedassign_upgrade($oldversion): bool {
 
         upgrade_mod_savepoint(true, 2026111303, 'aigradedassign');
     }
+
+    if ($oldversion < 2026111304) {
+        $dbman = $DB->get_manager();
+        $evaluationtable = new xmldb_table('aigradedassign_evaluations');
+        $submissiontext = new xmldb_field('submissiontext', XMLDB_TYPE_TEXT, null, null, null, null, null, 'model');
+        if (!$dbman->field_exists($evaluationtable, $submissiontext)) {
+            $dbman->add_field($evaluationtable, $submissiontext);
+        }
+
+        // Only the latest text was kept until now, so earlier attempts stay empty.
+        $DB->execute("UPDATE {aigradedassign_evaluations}
+                         SET submissiontext = (
+                             SELECT s.submissiontext
+                               FROM {aigradedassign_submissions} s
+                              WHERE s.id = {aigradedassign_evaluations}.submissionid
+                                AND s.attemptnumber = {aigradedassign_evaluations}.attemptnumber
+                         )
+                       WHERE submissiontext IS NULL");
+
+        upgrade_mod_savepoint(true, 2026111304, 'aigradedassign');
+    }
     return true;
 }
